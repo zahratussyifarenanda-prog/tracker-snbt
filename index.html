@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracker SNBT</title>
+<style>
+:root{--bg:#eef1f8;--card:#fff;--ink:#17213f;--soft:#5b6582;--line:#d8deee;--blue:#2f49d1;--mark:#ffd84d}
+body.gelap{--bg:#101529;--card:#1a2140;--ink:#eef1ff;--soft:#a7b0d0;--line:#313a63;--blue:#7d92ff}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;padding:16px 14px 90px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+h1{font-size:26px;margin:4px 0}h2{font-size:18px;margin:0 0 8px}
+section{display:none}section.aktif{display:block}
+.blok{background:var(--card);border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;margin:8px 0;color:var(--soft);font-size:14px}
+input,select{display:block;width:100%;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{padding:11px 14px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-size:15px;font-weight:600;width:100%;margin-top:6px}
+button.kecil{width:auto;background:none;color:var(--blue);padding:4px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line)}
+nav button{margin:0;border-radius:0;background:none;color:var(--soft);font-size:13px;max-width:104px;padding:16px 2px;border-top:3px solid transparent}
+nav button.aktif{color:var(--ink);border-top-color:var(--mark)}
+.streak{font-size:40px;font-weight:800}
+.hari{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
+.hari i{height:26px;border-radius:4px;background:var(--line)}.hari i.ya{background:var(--mark)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:2px 0 8px}
+.bar b{display:block;height:100%;background:var(--blue)}
+.item{border-top:1px solid var(--line);padding:10px 0}
+.kecilteks{font-size:14px;color:var(--soft)}
+#jam{font-size:64px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+#kartu{min-height:180px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;white-space:pre-wrap}
+.dua{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;align-items:center;margin:6px 0;font-size:13px}
+</style>
+</head>
+<body>
+<h1>Tracker SNBT</h1>
+<div class="kecilteks" id="mundur"></div>
+
+<section id="Insights">
+  <div class="blok"><div class="streak" id="streak"></div><div class="kecilteks">Kotak kuning = hari kamu belajar (14 hari terakhir)</div><div class="hari" id="hari"></div></div>
+  <div class="blok"><h2>Target</h2><div id="infoTarget"></div></div>
+  <div class="blok"><h2>Akurasi belajar</h2><div id="akurasi"></div></div>
+  <div class="blok"><h2>Riwayat belajar</h2><div id="riwayat"></div></div>
+</section>
+
+<section id="Timer">
+  <div class="blok"><div id="jam">25:00</div><label>Lama (menit)<input type="number" id="menit" value="25" min="1"></label><button id="mulai">Mulai</button></div>
+  <form class="blok" id="catat"><h2>Catat belajar</h2>
+    <label>Subtes<select id="subtes"></select></label>
+    <label>Durasi (menit)<input type="number" id="durasi" min="1" required></label>
+    <label>Jumlah soal<input type="number" id="soal" min="0" required></label>
+    <label>Jumlah benar<input type="number" id="benar" min="0" required></label>
+    <button>Simpan catatan</button></form>
+</section>
+
+<section id="Scores">
+  <div class="blok"><h2>Grafik skor tryout</h2><div id="grafik"></div></div>
+  <form class="blok" id="tryout"><h2>Tambah tryout</h2>
+    <label>Nama tryout<input id="nama" required></label>
+    <label>Skor<input type="number" id="skor" min="0" max="1000" required></label>
+    <div class="dua kecilteks"><span>Subtes (boleh kosong)</span><span>Benar</span><span>Soal</span></div>
+    <div id="baris"></div><button>Simpan tryout</button></form>
+  <div class="blok"><h2>Hasil tryout</h2><div id="daftar"></div></div>
+</section>
+
+<section id="Flash">
+  <div class="blok"><div id="kartu"></div><button id="balik">Balik kartu</button><button id="lanjut">Kartu berikutnya</button><button class="kecil" id="buang">Hapus kartu ini</button></div>
+  <form class="blok" id="buat"><h2>Kartu baru</h2><label>Pertanyaan<input id="tanya" required></label><label>Jawaban<input id="jawab" required></label><button>Tambah kartu</button></form>
+</section>
+
+<section id="Settings">
+  <form class="blok" id="target"><h2>Target saya</h2>
+    <label>Kampus<input name="kampus"></label><label>Prodi<input name="prodi"></label>
+    <label>Skor target<input name="target" type="number" min="0" max="1000"></label><button>Simpan target</button></form>
+  <div class="blok"><h2>Tampilan dan data</h2><button id="tema">Ganti mode terang/gelap</button><button id="ekspor">Unduh cadangan data</button><label>Pulihkan dari cadangan<input type="file" id="impor" accept=".json"></label></div>
+</section>
+<nav></nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const SUB = ["Penalaran Umum","Pengetahuan dan Pemahaman Umum","Pemahaman Bacaan dan Menulis","Pengetahuan Kuantitatif","Literasi Ilmu Pengetahuan","Literasi Bahasa Inggris","Penalaran Matematika"];
+const ambil = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const simpan = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const aman = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+let data = ambil("snbt", []), skor = ambil("riwayatTryout", []), kartuku = ambil("flash", []), target = ambil("target", {});
+skor = skor.map((s, i) => typeof s === "number" ? { nama: "Tryout " + (i + 1), skor: s, sub: [] } : s);
+
+const awal = d => (d.setHours(0,0,0,0), d);
+function kena(j, d) { const x = awal(new Date(d)), m = awal(new Date(j.w)); return j.rep === "harian" ? x >= m : j.rep === "mingguan" ? x >= m && x.getDay() === m.getDay() : +x === +m; }
+function selesai(j, d) { return (j.done || []).includes(new Date(d).toDateString()) || (!j.rep && !!j.ok); }
+function tandai(j, d) { const k = new Date(d).toDateString(), ya = selesai(j, d); j.done = (j.done || []).filter(v => v !== k); j.ok = false; if (!ya) j.done.push(k); }
+const keTanggal = t => { const [h,b,y] = t.split(/\D+/).map(Number); return new Date(y < 100 ? y + 2000 : y, b - 1, h); };
+const umur = t => Math.round((awal(new Date()) - keTanggal(t)) / 86400000);
+const bar = (b, s) => { const p = Math.round(b / s * 100); return `<div>${p}% — ${p >= 75 ? "Kuat" : p >= 50 ? "Cukup" : "Perlu latihan"}</div><div class="kecilteks">${b} benar, ${s - b} salah/kosong dari ${s} soal</div><div class="bar"><b style="width:${p}%"></b></div>`; };
+
+function tampil() {
+  const sisa = Math.ceil((new Date(2027,3,20) - awal(new Date())) / 86400000);
+  $("mundur").textContent = sisa > 0 ? `${sisa} hari menuju UTBK (20 April 2027)` : "";
+  const hari = new Set(data.map(d => umur(d.tanggal)));
+  let n = 0, i = hari.has(0) ? 0 : 1;
+  while (hari.has(i++)) n++;
+  $("streak").textContent = `🔥 ${n} hari beruntun`;
+  $("hari").innerHTML = [...Array(14)].map((_, k) => `<i class="${hari.has(13 - k) ? "ya" : ""}"></i>`).join("");
+
+  $("akurasi").innerHTML = [["Hari ini",1],["7 hari",7],["30 hari",30]].map(([nama, r]) => {
+    const d = data.filter(x => umur(x.tanggal) >= 0 && umur(x.tanggal) < r);
+    const s = d.reduce((a, x) => a + +x.soal, 0), b = d.reduce((a, x) => a + +x.benar, 0);
+    const m = d.reduce((a, x) => a + +x.durasi, 0);
+    return `<div class="item"><b>${nama}</b> (${m} menit)${s ? bar(b, s) : "<div class='kecilteks'>Belum ada soal</div>"}</div>`;
+  }).join("");
+  $("riwayat").innerHTML = data.map((d, i) => `<div class="item">${aman(d.tanggal)}, ${aman(d.subtes)}<div class="kecilteks">${+d.durasi} menit, benar ${+d.benar}/${+d.soal}</div><button class="kecil" data-hapus="data" data-i="${i}">Hapus</button></div>`).reverse().join("") || "Catat sesi pertamamu di tab Timer.";
+
+  const akhir = skor.length ? skor[skor.length - 1].skor : null;
+  $("infoTarget").innerHTML = target.target ? `<b>${aman(target.prodi)}</b> ${aman(target.kampus)}<div>Target ${+target.target}${akhir === null ? "" : `, terakhir ${+akhir}. ${target.target > akhir ? "Kurang " + (target.target - akhir) + " poin." : "Target tercapai!"}`}</div>` : "Isi target di tab Settings.";
+
+  const t = skor.slice(-8).map((s, i) => ({ x: 20 + i * 40, y: 130 - s.skor / 10, s: +s.skor }));
+  $("grafik").innerHTML = t.length ? `<svg viewBox="0 0 320 140" width="100%"><polyline fill="none" stroke="var(--blue)" stroke-width="3" points="${t.map(p => p.x + "," + p.y).join(" ")}"/>${t.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--blue)"/><text x="${p.x}" y="${p.y - 9}" font-size="11" text-anchor="middle" fill="currentColor">${p.s}</text>`).join("")}</svg>` : "Belum ada skor tryout.";
+
+  $("daftar").innerHTML = skor.map((s, i) => {
+    const b = s.sub.reduce((a, x) => a + x.b, 0), j = s.sub.reduce((a, x) => a + x.s, 0);
+    return `<div class="item"><b>${aman(s.nama)}</b>: skor ${+s.skor}${j ? bar(b, j) + `<details><summary>Per subtes</summary>${s.sub.map(x => `<div>${aman(x.n)}${bar(x.b, x.s)}</div>`).join("")}</details>` : "<div class='kecilteks'>Rincian soal tidak diisi</div>"}<button class="kecil" data-hapus="skor" data-i="${i}">Hapus</button></div>`;
+  }).reverse().join("") || "Tambahkan tryout pertamamu.";
+}
+
+document.addEventListener("click", e => {
+  const { hapus, i } = e.target.dataset;
+  if (!hapus || !confirm("Hapus data ini?")) return;
+  const arr = hapus === "data" ? data : skor;
+  arr.splice(+i, 1);
+  simpan(hapus === "data" ? "snbt" : "riwayatTryout", arr);
+  tampil();
+});
+
+function buka(nama) {
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("aktif", s.id === nama));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("aktif", b.textContent === nama));
+  scrollTo(0, 0);
+}
+["Insights","Timer","Scores","Flash","Settings"].forEach(n => {
+  const b = document.createElement("button");
+  b.textContent = n; b.onclick = () => buka(n);
+  document.querySelector("nav").append(b);
+});
+
+$("subtes").innerHTML = SUB.map(s => `<option>${s}</option>`).join("");
+$("baris").innerHTML = SUB.map(s => `<div class="dua"><span>${s}</span><input type="number" min="0" aria-label="Benar ${s}"><input type="number" min="1" aria-label="Soal ${s}"></div>`).join("");
+
+$("catat").onsubmit = e => {
+  e.preventDefault();
+  if (+$("benar").value > +$("soal").value) return alert("Jumlah benar melebihi jumlah soal");
+  data.push({ tanggal: new Date().toLocaleDateString("id-ID"), subtes: $("subtes").value, durasi: $("durasi").value, soal: $("soal").value, benar: $("benar").value });
+  simpan("snbt", data); e.target.reset(); tampil(); buka("Insights");
+};
+
+$("tryout").onsubmit = e => {
+  e.preventDefault();
+  const sub = [];
+  for (const [i, el] of [...$("baris").children].entries()) {
+    const [b, s] = el.querySelectorAll("input");
+    if (!b.value && !s.value) continue;
+    if (!b.value || !(+s.value > 0) || +b.value > +s.value) return alert("Periksa benar dan soal: " + SUB[i]);
+    sub.push({ n: SUB[i], b: +b.value, s: +s.value });
+  }
+  skor.push({ nama: $("nama").value, skor: +$("skor").value, sub });
+  simpan("riwayatTryout", skor); e.target.reset(); tampil();
+};
+
+let jalan;
+$("mulai").onclick = () => {
+  if (jalan) { clearInterval(jalan); jalan = null; $("mulai").textContent = "Mulai"; return; }
+  const menit = +$("menit").value || 25, selesai = Date.now() + menit * 60000;
+  $("mulai").textContent = "Berhenti";
+  const detak = () => {
+    const d = Math.max(0, Math.round((selesai - Date.now()) / 1000));
+    $("jam").textContent = `${String(Math.floor(d / 60)).padStart(2,"0")}:${String(d % 60).padStart(2,"0")}`;
+    if (!d) { clearInterval(jalan); jalan = null; $("mulai").textContent = "Mulai"; $("durasi").value = menit; alert("Waktu habis! Catat hasil belajarmu."); }
+  };
+  jalan = setInterval(detak, 500); detak();
+};
+
+let ke = 0, terbalik = false;
+function kartu() {
+  const k = kartuku[ke];
+  $("kartu").textContent = k ? (terbalik ? k.j : k.t) : "Buat kartu pertamamu di bawah.";
+}
+$("balik").onclick = () => { terbalik = !terbalik; kartu(); };
+$("lanjut").onclick = () => { ke = (ke + 1) % (kartuku.length || 1); terbalik = false; kartu(); };
+$("buang").onclick = () => { if (kartuku.length && confirm("Hapus kartu ini?")) { kartuku.splice(ke, 1); simpan("flash", kartuku); ke = 0; terbalik = false; kartu(); } };
+$("buat").onsubmit = e => { e.preventDefault(); kartuku.push({ t: $("tanya").value, j: $("jawab").value }); simpan("flash", kartuku); e.target.reset(); kartu(); };
+
+const isian = $("target");
+for (const k in target) if (isian.elements[k]) isian.elements[k].value = target[k];
+isian.onsubmit = e => { e.preventDefault(); target = Object.fromEntries(new FormData(isian)); simpan("target", target); tampil(); alert("Target tersimpan"); };
+
+document.body.classList.toggle("gelap", localStorage.getItem("tema") === "gelap");
+$("tema").onclick = () => localStorage.setItem("tema", document.body.classList.toggle("gelap") ? "gelap" : "terang");
+$("ekspor").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ snbt: data, riwayatTryout: skor, flash: kartuku, flashLog: ambil("flashLog", []), target, jadwal: ambil("jadwal", []) })], { type: "application/json" }));
+  a.download = "cadangan-snbt.json"; a.click();
+};
+$("impor").onchange = async e => {
+  try {
+    const isi = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(isi.snbt)) throw 0;
+    if (!confirm("Ganti data sekarang dengan cadangan ini?")) return;
+    for (const k of ["snbt","riwayatTryout","flash","flashLog","target","jadwal"]) if (isi[k]) simpan(k, isi[k]);
+    location.reload();
+  } catch { alert("File cadangan tidak bisa dibaca."); }
+};
+
+tampil(); kartu(); buka("Insights");
+</script>
+<style>
+nav button{font-size:11px}
+body.polos{background:#fff}body.polos .blok{background:none;border:1px solid var(--line)}
+.api{font-size:56px;display:inline-block}
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.kal span{padding:6px 0;border-radius:6px}.kal .ya{background:var(--mark);color:#222}.kal .ada{outline:2px solid var(--blue)}
+textarea{width:100%;padding:10px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+</style>
+<script>
+let jadwal = ambil("jadwal", []), ai = ambil("ai", {}), obrolan = [];
+const el = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; };
+const blok = (id, html) => $(id).append(el(`<div class="blok">${html}</div>`));
+["AI Tutor","Schedule"].forEach(n => {
+  document.querySelector("nav").before(el(`<section id="${n}"></section>`));
+  const b = el(`<button>${n}</button>`); b.onclick = () => buka(n);
+  document.querySelector("nav").lastElementChild.before(b);
+});
+
+/* Insights */
+blok("Insights", `<h2>Kalender</h2><div class="kal" id="kal"></div><div class="kecilteks">Kuning: belajar. Bergaris: ada jadwal.</div>`);
+blok("Insights", `<h2>Jam belajar</h2><div id="jamTotal"></div><button id="unduh">Unduh progres hari ini</button>`);
+blok("Insights", `<h2>Riwayat tryout</h2><div id="ringkasTO"></div>`);
+$("unduh").onclick = () => {
+  const d = data.filter(x => umur(x.tanggal) === 0);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([`Progres ${new Date().toLocaleDateString("id-ID")}\n` + d.map(x => `${x.subtes}: ${x.durasi} menit, benar ${x.benar}/${x.soal}`).join("\n")], {type:"text/plain"}));
+  a.download = "progres-hari-ini.txt"; a.click();
+};
+
+/* Timer */
+$("jam").before(el(`<label>Mode<select id="mode"><option>Hitung mundur</option><option>Hitung maju</option><option>Pomodoro</option></select></label>`));
+$("jam").before(el(`<div class="kecilteks">Pilih subtes di "Catat belajar". Untuk manual, isi form itu langsung.</div>`));
+let putar = null, awalWaktu, istirahat = false;
+const catatWaktu = m => { if (m < 1) return; data.push({tanggal:new Date().toLocaleDateString("id-ID"), subtes:$("subtes").value, durasi:m, soal:0, benar:0}); simpan("snbt", data); tampil(); };
+function henti() { clearInterval(putar); putar = null; $("mulai").textContent = "Mulai"; }
+function jalankan() {
+  const mode = $("mode").value, batas = mode === "Pomodoro" ? (istirahat ? 5 : 25) : +$("menit").value || 25;
+  awalWaktu = Date.now(); $("mulai").textContent = "Berhenti";
+  const detak = () => {
+    const lewat = Math.floor((Date.now() - awalWaktu) / 1000);
+    const d = mode === "Hitung maju" ? lewat : Math.max(0, batas * 60 - lewat);
+    $("jam").textContent = `${String(Math.floor(d/60)).padStart(2,"0")}:${String(d%60).padStart(2,"0")}`;
+    if (mode !== "Hitung maju" && !d) {
+      henti();
+      if (mode === "Pomodoro") { if (!istirahat) catatWaktu(batas); istirahat = !istirahat; alert(istirahat ? "Istirahat 5 menit. Tekan Mulai." : "Fokus lagi. Tekan Mulai."); }
+      else { catatWaktu(batas); alert("Waktu habis, sudah dicatat."); }
+    }
+  };
+  putar = setInterval(detak, 500); detak();
+}
+$("mulai").onclick = () => {
+  if (!putar) return jalankan();
+  henti();
+  if (!(istirahat && $("mode").value === "Pomodoro")) catatWaktu(Math.floor((Date.now() - awalWaktu) / 60000));
+};
+
+/* Scores */
+blok("Scores", `<h2>Evaluasi dan prediksi</h2><div id="evaluasi"></div>`);
+function evaluasi() {
+  if (skor.length < 2) return "Butuh minimal 2 tryout.";
+  const [a, b] = skor.slice(-2), beda = b.skor - a.skor;
+  let h = `<b>Skor ${beda > 0 ? "naik" : beda < 0 ? "turun" : "tetap"} ${Math.abs(beda)} poin</b>`;
+  for (const s of b.sub) {
+    const l = a.sub.find(x => x.n === s.n); if (!l) continue;
+    const p = Math.round((s.b/s.s - l.b/l.s) * 100);
+    h += `<div>${s.n}: ${p > 0 ? "▲ naik" : p < 0 ? "▼ turun" : "tetap"} ${Math.abs(p)}%</div>`;
+  }
+  const y = skor.slice(-5).map(s => s.skor), n = y.length;
+  if (n < 3) return h + "<p>Prediksi muncul setelah 3 tryout.</p>";
+  const mx = (n-1)/2, my = y.reduce((t,v) => t+v, 0)/n;
+  const m = y.reduce((t,v,i) => t + (i-mx)*(v-my), 0) / y.reduce((t,_,i) => t + (i-mx)**2, 0);
+  const tebak = x => Math.round(Math.min(1000, Math.max(0, my + m*(x-mx))));
+  return h + `<p>Perkiraan tryout berikutnya: <b>${tebak(n)}</b><br>Perkiraan hari H: <b>${tebak(n+2)}</b></p><div class="kecilteks">Hitungan kasar dari tren skormu, tidak akurat 100%.</div>`;
+}
+
+/* Flash */
+$("lanjut").style.display = "none";
+$("balik").after(el(`<div id="nilai" style="display:flex;gap:6px"><button data-n="0">Sulit</button><button data-n="1">Baik</button><button data-n="2">Mudah</button></div>`));
+kartu = () => {
+  const jatuh = kartuku.findIndex(k => !k.due || k.due <= Date.now());
+  if (jatuh >= 0 && !(kartuku[ke] && (!kartuku[ke].due || kartuku[ke].due <= Date.now()))) ke = jatuh;
+  const k = jatuh >= 0 ? kartuku[ke] : null;
+  $("kartu").textContent = k ? (terbalik ? k.j : k.t) : "Tidak ada kartu yang perlu diulang.";
+  $("nilai").style.display = k && terbalik ? "flex" : "none";
+};
+$("nilai").onclick = e => {
+  const n = e.target.dataset.n; if (n === undefined) return;
+  const k = kartuku[ke];
+  k.iv = n == 0 ? 1 : n == 1 ? Math.max(3, (k.iv||0)*2) : Math.max(7, (k.iv||0)*3);
+  k.due = awal(new Date()).getTime() + k.iv * 86400000;
+  simpan("flash", kartuku); terbalik = false; kartu();
+};
+blok("Flash", `<h2>Kuis hafalan</h2><div id="kuis"></div><button id="soalBaru">Soal kuis</button>`);
+const acak = a => [...a].sort(() => Math.random() - .5);
+$("soalBaru").onclick = () => {
+  if (kartuku.length < 4) return alert("Buat minimal 4 kartu dulu.");
+  const [q, ...lain] = acak(kartuku);
+  $("kuis").innerHTML = `<p><b>${aman(q.t)}</b></p>`;
+  acak([q, ...lain.slice(0,3)]).forEach(o => { const b = el("<button></button>"); b.textContent = o.j; b.onclick = () => alert(o === q ? "Benar!" : "Belum tepat. Jawabannya: " + q.j); $("kuis").append(b); });
+};
+
+/* AI Tutor */
+blok("AI Tutor", `<h2>Tutor AI</h2><div id="chat" style="white-space:pre-wrap"></div><form id="kirim"><textarea id="pesan" rows="3" required placeholder="Tanya tutormu"></textarea><button>Kirim</button></form>`);
+blok("AI Tutor", `<form id="atur"><h2>Atur tutor</h2><label>Sumber<select name="sumber"><option value="https://api.groq.com/openai/v1">Groq</option><option value="https://openrouter.ai/api/v1">OpenRouter</option></select></label><label>API key<input type="password" name="kunci" required></label><label>ID model (salin dari situs penyedia)<input name="model" required></label><label>Gaya tutor<textarea name="gaya" rows="3">Kamu tutor SNBT yang sabar. Jelaskan dalam bahasa Indonesia, langkah demi langkah.</textarea></label><button>Simpan tutor</button></form>`);
+for (const k in ai) $("atur").elements[k].value = ai[k];
+$("atur").onsubmit = e => { e.preventDefault(); ai = Object.fromEntries(new FormData(e.target)); simpan("ai", ai); alert("Tutor tersimpan"); };
+$("kirim").onsubmit = async e => {
+  e.preventDefault();
+  if (!ai.kunci) return alert("Atur tutor dulu di bawah.");
+  const tanya = {role:"user", content:$("pesan").value}, out = el("<p></p>");
+  out.textContent = "Kamu: " + tanya.content + "\n\nTutor: ..."; $("chat").append(out); e.target.reset();
+  try {
+    const r = await fetch(ai.sumber + "/chat/completions", {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + ai.kunci}, body:JSON.stringify({model:ai.model, messages:[{role:"system", content:ai.gaya}, ...obrolan.slice(-8), tanya]})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error?.message || r.status);
+    const jawab = j.choices[0].message.content;
+    obrolan.push(tanya, {role:"assistant", content:jawab});
+    out.textContent = "Kamu: " + tanya.content + "\n\nTutor: " + jawab;
+  } catch (x) { out.textContent = "Gagal: " + x.message; }
+};
+
+/* Schedule */
+blok("Schedule", `<form id="agenda"><h2>Tambah jadwal</h2><label>Kegiatan<input id="giat" required></label><label>Jenis<select id="jenis"><option>Belajar harian</option><option>Tryout</option></select></label><label>Waktu<input type="datetime-local" id="kapan"></label><label>Atau ketik tanggal (hh/bb/tttt)<input id="tgl" placeholder="05/01/2027"></label><button>Simpan jadwal</button></form>`);
+blok("Schedule", `<h2>Jadwalku</h2><div id="listJadwal"></div>`);
+$("agenda").onsubmit = e => {
+  e.preventDefault();
+  const w = $("kapan").value ? new Date($("kapan").value) : keTanggal($("tgl").value);
+  if (isNaN(w)) return alert("Isi waktu atau tanggal.");
+  jadwal.push({t:$("giat").value, j:$("jenis").value, w:w.getTime()}); jadwal.sort((a,b) => a.w - b.w);
+  simpan("jadwal", jadwal); e.target.reset(); tampil();
+};
+document.addEventListener("click", e => { const i = e.target.dataset.jadwal; if (i !== undefined && confirm("Hapus jadwal?")) { jadwal.splice(+i,1); simpan("jadwal", jadwal); tampil(); } });
+
+/* Tema */
+const TEMA = ["terang","gelap","polos"];
+const pakai = t => { document.body.className = t === "terang" ? "" : t; localStorage.setItem("tema", t); $("tema").textContent = "Tema: " + t; };
+$("tema").onclick = () => pakai(TEMA[(TEMA.indexOf(localStorage.getItem("tema") || "terang") + 1) % 3]);
+pakai(localStorage.getItem("tema") || "terang");
+
+const dasar = tampil;
+tampil = () => {
+  dasar();
+  const n = parseInt($("streak").textContent.replace(/\D/g,"")) || 0;
+  const warna = !n ? "grayscale(1)" : n < 7 ? "none" : n < 30 ? "hue-rotate(-35deg) saturate(2)" : "hue-rotate(250deg)";
+  $("streak").innerHTML = `<span class="api" style="filter:${warna}">🔥</span> ${n} hari`;
+  const s = new Date(), y = s.getFullYear(), b = s.getMonth();
+  $("kal").innerHTML = ["Mg","Sn","Sl","Rb","Km","Jm","Sb"].map(h => `<small>${h}</small>`).join("") + "<span></span>".repeat(new Date(y,b,1).getDay()) +
+    [...Array(new Date(y,b+1,0).getDate())].map((_,i) => { const h = new Date(y,b,i+1).toDateString(); return `<span class="${data.some(d => keTanggal(d.tanggal).toDateString() === h) ? "ya" : ""} ${jadwal.some(j => kena(j, new Date(h))) ? "ada" : ""}">${i+1}</span>`; }).join("");
+  const menit = a => a.reduce((t,d) => t + +d.durasi, 0);
+  $("jamTotal").textContent = `Hari ini ${menit(data.filter(d => umur(d.tanggal) === 0))} menit, total ${(menit(data)/60).toFixed(1)} jam`;
+  $("ringkasTO").innerHTML = skor.slice(-5).reverse().map(x => `<div class="item">${aman(x.nama)}: ${+x.skor}</div>`).join("") || "Belum ada tryout.";
+  $("evaluasi").innerHTML = evaluasi();
+  $("listJadwal").innerHTML = jadwal.map((j,i) => `<div class="item"><b>${aman(j.t)}</b><div class="kecilteks">${aman(j.j)}, ${new Date(j.w).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}</div><button class="kecil" data-jadwal="${i}">Hapus</button></div>`).join("") || "Belum ada jadwal.";
+};
+tampil(); kartu();
+</script>
+<style>
+body{background:linear-gradient(160deg,#e8ecf3,#e6e9ff 50%,#ffe6dc) fixed;background-size:cover;padding-bottom:120px}
+body.gelap{background:linear-gradient(160deg,#171b26,#151a38) fixed}body.polos{background:#fff!important}
+.blok{background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.9);border-radius:26px;backdrop-filter:blur(14px)}
+body.gelap .blok{background:rgba(30,38,70,.7);border-color:#3a4570}
+nav{left:8px;right:8px;bottom:10px;border-radius:40px;padding:5px;background:rgba(255,255,255,.75);backdrop-filter:blur(16px);max-width:504px;margin:auto}
+body.gelap nav{background:rgba(26,33,64,.85)}
+nav button{border:0;border-radius:30px;font-size:10px;padding:8px 0}nav button.aktif{background:#4a6385;color:#fff}
+nav button::before{display:block;font-size:19px}
+nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"⏱️"}nav button:nth-child(3)::before{content:"📊"}nav button:nth-child(4)::before{content:"🃏"}nav button:nth-child(5)::before{content:"🤖"}nav button:nth-child(6)::before{content:"🗓️"}nav button:nth-child(7)::before{content:"🕘"}nav button:nth-child(8)::before{content:"⚙️"}
+.tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiga .blok{text-align:center;padding:14px 4px;margin:0}.tiga b{display:block;font-size:20px}
+.blok.level{background:linear-gradient(135deg,#4a6385,#4a6385);color:#fff}.blok.to{background:linear-gradient(150deg,#27346b,#3f4f96);color:#fff}
+.angka{font-size:42px;font-weight:800}.chip{display:inline-block;margin:3px;padding:4px 8px;border-radius:10px;background:#ffffff25;font-size:12px}
+.kal span small{display:block;font-size:10px}.kal .l1{background:#dbe4f0;color:#243149}.kal .l2{background:#a9bcd8;color:#243149}.kal .l3{background:#6680a6;color:#fff}.kal .l4{background:#33415c;color:#fff}
+.donat{width:150px;height:150px;border-radius:50%;margin:10px auto;-webkit-mask:radial-gradient(transparent 44%,#000 45%)}
+.sembunyi{display:none}.tiga .api{font-size:20px}
+</style>
+<script>
+["streak","infoTarget","kal","jamTotal","ringkasTO"].forEach(i => $(i).closest(".blok").classList.add("sembunyi"));
+const dash = el("<div></div>"); $("Insights").prepend(dash);
+const KODE = ["PU","PPU","PBM","PK","LIP","LBE","PM"], WARNA = ["#e11d74","#8b5cf6","#3b82f6","#ef4444","#a16207","#f59e0b","#06b6d4"];
+let geser = 0;
+const jumlah = a => a.reduce((t,d) => t + +d.durasi, 0), jm = m => `${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,"0")}`;
+function donat(judul, a) {
+  const tot = jumlah(a); let p = 0; const iris = [], ket = [];
+  SUB.forEach((s,i) => { const m = jumlah(a.filter(d => d.subtes === s)); if (!m) return; iris.push(`${WARNA[i]} ${p}% ${p += m/tot*100}%`); ket.push(`<div><span style="color:${WARNA[i]}">●</span> ${KODE[i]} ${jm(m)} (${Math.round(m/tot*100)}%)</div>`); });
+  return `<div class="blok"><h2>${judul}</h2><b>${Math.floor(tot/60)} jam ${tot%60} menit</b>${iris.length ? `<div class="donat" style="background:conic-gradient(${iris})"></div>${ket.join("")}` : ""}</div>`;
+}
+function proyeksi() {
+  const y = skor.slice(-5).map(s => s.skor), n = y.length; if (n < 3) return null;
+  const mx = (n-1)/2, my = y.reduce((a,b) => a+b,0)/n;
+  const m = y.reduce((t,v,i) => t+(i-mx)*(v-my),0) / y.reduce((t,_,i) => t+(i-mx)**2,0);
+  return Math.round(Math.max(0, Math.min(1000, my + m*(n+2-mx))));
+}
+function gambar() {
+  const kini = data.filter(d => umur(d.tanggal) === 0);
+  const xp = data.reduce((t,d) => t + d.durasi*10 + d.benar*5, 0), lv = Math.floor(xp/5000);
+  const nama = ["Pemula","Perintis","Pejuang","Penakluk","Juara"][Math.min(lv,4)];
+  const a = skor[skor.length-2], b = skor[skor.length-1], p = proyeksi();
+  const ubah = a && b ? b.sub.map(s => { const l = a.sub.find(x => x.n === s.n); if (!l) return ""; const q = Math.round((s.b/s.s - l.b/l.s)*100); return `<span class="chip">${KODE[SUB.indexOf(s.n)]} ${q > 0 ? "↑" : q < 0 ? "↓" : ""}${Math.abs(q)}%</span>`; }).join("") : "";
+  const hariIni = jadwal.map((j,i) => [j,i]).filter(([j]) => j.j !== "Tryout" && kena(j, new Date()));
+  const due = kartuku.filter(k => !k.due || k.due <= Date.now()).length;
+  const s = new Date(), bln = new Date(s.getFullYear(), s.getMonth()+geser, 1), y = bln.getFullYear(), m = bln.getMonth();
+  const kotak = [...Array(new Date(y,m+1,0).getDate())].map((_,i) => { const h = new Date(y,m,i+1).toDateString(), t = jumlah(data.filter(d => keTanggal(d.tanggal).toDateString() === h)); return `<span class="${!t ? "" : t < 120 ? "l1" : t < 240 ? "l2" : t < 420 ? "l3" : "l4"} ${jadwal.some(j => kena(j, new Date(h))) ? "ada" : ""}">${i+1}<small>${t ? jm(t) : "&nbsp;"}</small></span>`; }).join("");
+  dash.innerHTML = `<div class="tiga"><div class="blok">Countdown<b>${Math.max(0, Math.ceil((new Date(2027,3,20)-awal(new Date()))/86400000))} hari</b></div><div class="blok">Streak<b>${$("streak").innerHTML}</b></div><div class="blok">Total XP<b>⚡ ${xp.toLocaleString("id-ID")}</b></div></div>
+  <div class="blok level">Tingkat ${lv+1}<h2>${nama} SNBT</h2>${xp%5000} / 5.000 XP<div class="bar"><b style="width:${xp%5000/50}%;background:#fff"></b></div></div>
+  <div class="blok"><h2>Target kampus impian</h2><b>${aman(target.kampus || "Belum diisi")}</b><div>${aman(target.prodi)}</div><div>Target skor: <b>${+target.target || "-"}</b>, proyeksi: <b>${p ?? "-"}</b></div>${target.target && p ? `<div class="bar"><b style="width:${Math.min(100, p/target.target*100)}%"></b></div>` : ""}<button class="kecil" data-ke="Settings">Atur</button></div>
+  <div class="blok to"><h2>Riwayat tryout</h2>${b ? `<span class="angka">${+b.skor}</span> ${a ? `(${b.skor-a.skor >= 0 ? "+" : ""}${b.skor-a.skor})` : ""}<div>${aman(b.nama)}</div>${$("grafik").innerHTML.replaceAll("var(--blue)","#fda4af")}${ubah}` : "Belum ada tryout."}<button data-ke="Scores">Selengkapnya</button></div>
+  <div class="blok"><h2>Target hari ini</h2>${hariIni.map(([j,i]) => `<div><button class="kecil" data-cek="${i}">${selesai(j, new Date()) ? "✅" : "⬜"} ${aman(j.t)}</button></div>`).join("") || "Belum ada."}<div><button class="kecil" data-ke="Schedule">Atur di Schedule</button></div></div>
+  <div class="blok"><h2>Flashcard</h2>${due} kartu jatuh tempo<button data-ke="Flash">Buka</button></div>
+  <div class="blok"><button class="kecil" data-geser="-1">←</button> <b>${bln.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}</b> <button class="kecil" data-geser="1">→</button><div class="kal">${["Sn","Sl","Rb","Km","Jm","Sb","Mg"].map(h => `<small>${h}</small>`).join("")}${"<span></span>".repeat((bln.getDay()+6)%7)}${kotak}</div></div>
+  ${donat("Waktu hari ini", kini)}${donat("Total waktu belajar", data)}
+  <button data-unduh="1">Unduh progres belajar</button>`;
+}
+dash.onclick = e => {
+  const d = e.target.dataset;
+  if (d.ke) buka(d.ke);
+  if (d.geser) { geser += +d.geser; gambar(); }
+  if (d.cek) { tandai(jadwal[d.cek], new Date()); simpan("jadwal", jadwal); gambar(); }
+  if (d.unduh) $("unduh").click();
+};
+const sebelum = tampil; tampil = () => { sebelum(); gambar(); };
+const bukaLama = buka; buka = n => { if (n === "Insights") gambar(); bukaLama(n); };
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => buka(b.textContent));
+$("mundur").classList.add("sembunyi");
+const latar = () => { const f = localStorage.getItem("latar"); document.documentElement.style.setProperty("--foto", f ? `url(${f})` : "none"); };
+$("tema").after(el(`<label>Foto latar (maks. 2 MB)<input type="file" id="foto" accept="image/*"></label>`));
+$("foto").onchange = e => { const f = e.target.files[0]; if (!f || f.size > 2e6) return alert("Pilih foto di bawah 2 MB."); const r = new FileReader(); r.onload = () => { try { localStorage.setItem("latar", r.result); latar(); } catch { alert("Penyimpanan penuh."); } }; r.readAsDataURL(f); };
+latar(); tampil();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&family=Plus+Jakarta+Sans:wght@400;700&family=Fredoka:wght@400;700&family=Lora:wght@400;700&family=Space+Grotesk:wght@400;700&display=swap">
+<style>
+body{--a:#7c3aed;--b:#ec4899;--j:'Baloo 2';--t:'Plus Jakarta Sans';font-family:var(--t),sans-serif;background:linear-gradient(160deg,#ede9fe,#fce7f3,#fef3c7) fixed}
+body.gelap{--ink:#f1f0ff;background:linear-gradient(160deg,#1e1038,#14213d) fixed}
+h1,h2,.angka,.tiga b,#jam{font-family:var(--j),sans-serif;color:var(--a)}
+body.gelap h1,body.gelap h2,body.gelap .tiga b,body.gelap #jam{color:#f9a8d4}
+body button:not(.kecil){background:linear-gradient(135deg,var(--a),var(--b))}
+body nav button:not(.kecil){background:none}body nav button.aktif:not(.kecil){background:linear-gradient(135deg,var(--a),var(--b))}
+body .tiga .blok:nth-child(1){background:#ffe4e6;color:#9f1239}body .tiga .blok:nth-child(2){background:#ffedd5;color:#9a3412}body .tiga .blok:nth-child(3){background:#dbeafe;color:#1e40af}
+.tiga .blok b{color:inherit!important}
+body .blok.level{background:linear-gradient(135deg,#ea580c,#db2777);color:#fff}
+body .blok.to{background:linear-gradient(150deg,#312e81,var(--a));color:#fff}
+body .blok.level h2,body .blok.to h2,body .blok.to .angka{color:#fff}
+</style>
+<script>
+const GAYA = {Permen:["#7c3aed","#ec4899","Baloo 2","Plus Jakarta Sans"], Laut:["#0369a1","#6680a6","Space Grotesk","Plus Jakarta Sans"], Senja:["#c2410c","#be185d","Fredoka","Fredoka"]};
+const gaya = n => { const [a,b,j,t] = GAYA[n] || GAYA.Permen; [["--a",a],["--b",b],["--j",`'${j}'`],["--t",`'${t}'`]].forEach(([k,v]) => document.body.style.setProperty(k,v)); localStorage.setItem("gaya", n); };
+$("tema").after(el(`<label>Warna dan font<select id="gaya">${Object.keys(GAYA).map(n => `<option>${n}</option>`).join("")}</select></label>`));
+$("gaya").value = localStorage.getItem("gaya") || "Permen";
+$("gaya").onchange = e => gaya(e.target.value);
+gaya($("gaya").value);
+</script>
+<script>
+document.title = "Tracker SNBT Renanda";
+document.querySelector("h1").textContent = "Tracker SNBT Renanda";
+document.querySelector("nav").before(el(`<p class="kecilteks" style="text-align:center">Milik Renanda</p>`));
+$("tema").after(el(`<button id="pin">Atur PIN</button>`));
+$("pin").onclick = () => {
+  const p = prompt("PIN baru (kosongkan untuk mematikan)");
+  if (p === null) return;
+  p ? localStorage.setItem("pin", p) : localStorage.removeItem("pin");
+  alert(p ? "PIN aktif" : "PIN dimatikan");
+};
+if (localStorage.getItem("pin")) {
+  const kunci = el(`<div style="position:fixed;inset:0;z-index:99;background:#1e1038;color:#fff;display:flex;align-items:center;justify-content:center"><form style="text-align:center;padding:24px"><h2 style="color:#fff">Halo, Renanda</h2><input type="password" inputmode="numeric" placeholder="PIN"><button>Buka</button></form></div>`);
+  document.body.append(kunci);
+  kunci.querySelector("form").onsubmit = e => { e.preventDefault(); kunci.querySelector("input").value === localStorage.getItem("pin") ? kunci.remove() : alert("PIN salah"); };
+}
+</script>
+<script>
+document.querySelector("h1").after(el(`<p style="margin:0 0 8px;font-weight:700">📅 ${new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p>`));
+</script>
+<style>
+h1{display:none}
+body,body.gelap{background:#f5f3ee;--j:system-ui;--t:system-ui}
+body.gelap{background:#1b1d1b}
+body .blok{box-shadow:none;border:1px solid #e3dfd5;border-radius:16px;backdrop-filter:none;background:#fffdf9}
+body.gelap .blok{background:#252825;border-color:#373b37}
+body button:not(.kecil),body nav button.aktif:not(.kecil){background:var(--a)}
+body nav button:not(.kecil){background:none}
+body .tiga .blok:nth-child(n){background:#fffdf9;color:var(--ink)}
+body.gelap .tiga .blok:nth-child(n){background:#252825}
+body .blok.level{background:#e8ecf3;color:#243149}body .blok.level h2{color:#243149}body .blok.level .bar b{background:var(--a)!important}
+body .blok.to{background:#33415c;color:#fff}
+nav{border:1px solid #e3dfd5}
+</style>
+<script>
+GAYA.Natural = ["#4a6385","#4a6385","system-ui","system-ui"];
+$("gaya").prepend(el("<option>Natural</option>"));
+$("gaya").value = localStorage.getItem("gayaPilihan") || "Natural"; gaya($("gaya").value);
+$("gaya").onchange = e => { localStorage.setItem("gayaPilihan", e.target.value); gaya(e.target.value); };
+</script>
+<style>body::before{content:"";position:fixed;inset:-30px;z-index:-1;background:var(--foto,none) center/cover;filter:blur(10px)}body.polos::before{display:none}</style>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+body .chips button:not(.kecil){width:auto;margin:0;border-radius:20px;background:#fff;color:#243149;border:1px solid #d8deee}
+body .chips button.pilih:not(.kecil){background:var(--a);color:#fff}
+#jam{font-size:52px;font-family:ui-monospace,monospace}
+.kisi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kisi div{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}.kisi b{display:block;font-size:22px}
+.catatan{border-left:4px solid var(--a);padding:8px 10px;margin:8px 0;border-radius:8px;background:#8882}
+.batang{display:flex;align-items:flex-end;gap:3px;height:110px;text-align:center;font-size:10px}.batang>div{flex:1}.batang i{display:block}
+</style>
+<script>
+const chips = (isi, pilih, aksi) => { const w = el(`<div class="chips"></div>`); isi.forEach(([label, v]) => { const b = el(`<button type="button">${label}</button>`); if (v === pilih) b.className = "pilih"; b.onclick = () => { [...w.children].forEach(c => c.className = ""); b.className = "pilih"; aksi(v); }; w.append(b); }); return w; };
+
+/* Timer */
+$("mode").parentElement.classList.add("sembunyi");
+$("subtes").parentElement.classList.add("sembunyi");
+$("catat").classList.add("sembunyi");
+$("jam").before(chips([["Hitung maju","Hitung maju"],["Hitung mundur","Hitung mundur"],["Pomodoro","Pomodoro"],["+ Manual","manual"]], "Hitung mundur", v => {
+  $("catat").classList.toggle("sembunyi", v !== "manual");
+  if (v !== "manual") $("mode").value = v;
+}));
+$("mulai").before(chips(SUB.map((s,i) => [KODE[i], s]), SUB[0], v => $("subtes").value = v));
+new MutationObserver(() => { const t = $("jam").textContent.split(":"); if (t.length === 2) $("jam").textContent = [Math.floor(t[0]/60), t[0]%60, +t[1]].map(x => String(x).padStart(2,"0")).join(":"); }).observe($("jam"), {childList:true});
+$("jam").textContent = "25:00";
+
+/* Scores */
+$("evaluasi").closest(".blok").classList.add("sembunyi");
+const ramal = el(`<div></div>`), perSub = el(`<div></div>`); $("Scores").prepend(ramal, perSub);
+function skorUI() {
+  const y = skor.map(s => +s.skor), l = y.slice(-5), n = l.length, rata = a => Math.round(a.reduce((x,v) => x+v,0)/a.length);
+  if (!n) { ramal.innerHTML = perSub.innerHTML = ""; return; }
+  const mx = (n-1)/2, my = l.reduce((a,b) => a+b,0)/n;
+  const m = n > 1 ? l.reduce((t,v,i) => t+(i-mx)*(v-my),0) / l.reduce((t,_,i) => t+(i-mx)**2,0) : 0;
+  const tebak = x => Math.round(Math.max(0, Math.min(1000, my+m*(x-mx))));
+  const err = Math.round(Math.sqrt(l.reduce((t,v,i) => t+(v-my-m*(i-mx))**2,0)/n));
+  const ada = n >= 3, next = tebak(n), hariH = tebak(n+2), akhir = y[y.length-1];
+  const sel = [["Tryout terakhir",akhir],["Rata-rata 5 terakhir",rata(l)],["Tren per tryout",(m>0?"+":"")+m.toFixed(1)],["Prediksi berikutnya",ada ? `${next} ±${err}` : "butuh 3 TO"],["Proyeksi hari H",ada ? `${hariH} ±${err*2}` : "-"],["Jarak ke target",target.target ? akhir-target.target : "-"],["Skor terbaik",Math.max(...y)],["Skor terendah",Math.min(...y)],["Keyakinan",n < 4 ? "rendah" : err < 30 ? "lumayan" : "sedang"]];
+  const terakhir = skor[skor.length-1].sub.map(s => [s.n, Math.round(s.b/s.s*100)]).sort((a,b) => b[1]-a[1]);
+  const pesan = [];
+  if (y.length > 1) pesan.push(`Skor ${akhir >= y[y.length-2] ? "naik" : "turun"} ${Math.abs(akhir-y[y.length-2])} poin dari tryout sebelumnya.`);
+  if (terakhir.length > 1) pesan.push(`Terkuat: ${terakhir[0][0]} (${terakhir[0][1]}%). Fokus ke ${terakhir.at(-1)[0]} (${terakhir.at(-1)[1]}%).`);
+  if (ada && target.target && hariH < target.target) pesan.push(`Proyeksi masih kurang ${target.target-hariH} poin dari target. Bedah soal yang salah.`);
+  ramal.innerHTML = `<div class="blok"><h2>Prediksi dan target</h2><div class="kisi">${sel.map(([a,b]) => `<div><b>${b}</b>${a}</div>`).join("")}</div>${pesan.map(p => `<div class="catatan">${p}</div>`).join("")}<div class="kecilteks">Perkiraan kasar, bukan jaminan.</div></div>`;
+  perSub.innerHTML = `<div class="blok"><h2>Akurasi per subtes</h2>${SUB.map((s,i) => { const r = skor.flatMap(t => t.sub.filter(x => x.n === s).map(x => Math.round(x.b/x.s*100))); if (!r.length) return ""; const d = r.length > 1 ? r.at(-1)-r.at(-2) : 0; return `<div class="item" style="display:flex;align-items:center;gap:8px"><b style="width:40px;color:${WARNA[i]}">${KODE[i]}</b><svg viewBox="-3 -3 106 36" width="110"><polyline fill="none" stroke="${WARNA[i]}" stroke-width="3" points="${r.map((v,k) => `${r.length > 1 ? k*100/(r.length-1) : 50},${30-v*.3}`).join(" ")}"/></svg><b style="margin-left:auto">${r.at(-1)}%</b><span>${d > 0 ? "↑" : d < 0 ? "↓" : ""}${Math.abs(d)}</span></div>`; }).join("") || "Isi rincian subtes saat menambah tryout."}</div>`;
+}
+
+/* Flash */
+let flog = ambil("flashLog", []);
+const belajar = $("kartu").closest(".blok"), kuisB = $("kuis").closest(".blok");
+const kosa = el(`<div class="blok"><h2>Impor banyak kata</h2><textarea id="banyak" rows="4" placeholder="sector = sektor (satu kata per baris)"></textarea><button id="masuk">Tambahkan</button><label>Cari<input id="cari"></label><div id="kata"></div></div>`);
+const stat = el(`<div class="blok"></div>`); $("Flash").append(kosa, stat);
+const panel = {Belajar:[belajar], Kosakata:[$("buat"), kosa], Kuis:[kuisB], Statistik:[stat]};
+const tab = v => Object.entries(panel).forEach(([k,a]) => a.forEach(x => x.classList.toggle("sembunyi", k !== v)));
+$("Flash").prepend(chips(Object.keys(panel).map(k => [k,k]), "Belajar", tab)); tab("Belajar");
+$("kartu").after(el(`<button class="kecil" id="suara">🔊 Dengarkan</button>`));
+$("suara").onclick = () => { const k = kartuku[ke]; if (!k || !window.speechSynthesis) return alert("Suara tidak tersedia di sini."); const u = new SpeechSynthesisUtterance(k.t); u.lang = "en-US"; speechSynthesis.speak(u); };
+const daftarKata = () => $("kata").innerHTML = `<p>${kartuku.length} kata</p>` + kartuku.filter(k => (k.t+k.j).toLowerCase().includes($("cari").value.toLowerCase())).slice(0,50).map(k => `<div class="item"><b>${aman(k.t)}</b>: ${aman(k.j)}</div>`).join("");
+$("cari").oninput = daftarKata;
+$("masuk").onclick = () => { $("banyak").value.split("\n").forEach(r => { const [t,...j] = r.split("="); if (t.trim() && j.join("=").trim()) kartuku.push({t:t.trim(), j:j.join("=").trim()}); }); simpan("flash", kartuku); $("banyak").value = ""; tampil(); kartu(); };
+$("nilai").addEventListener("click", e => { const v = e.target.dataset.n; if (v === undefined) return; flog.push({w:Date.now(), ok:v !== "0"}); simpan("flashLog", flog); statistik(); });
+function statistik() {
+  const hari = k => flog.filter(x => Math.round((awal(new Date()) - awal(new Date(x.w)))/86400000) === k);
+  const ret = r => { const a = [...Array(r)].flatMap((_,k) => hari(k)); return a.length ? Math.round(a.filter(x => x.ok).length/a.length*100) + "%" : "-"; };
+  const d = [...Array(14)].map((_,k) => hari(13-k)), max = Math.max(1, ...d.map(a => a.length));
+  const tempo = [...Array(7)].map((_,k) => kartuku.filter(c => c.due && Math.round((c.due - awal(new Date()))/86400000) === k+1).length);
+  stat.innerHTML = `<h2>Hari ini</h2><div class="kisi"><div><b>${hari(0).filter(x => x.ok).length}</b>Benar</div><div><b>${hari(0).filter(x => !x.ok).length}</b>Sulit</div><div><b>${ret(7)}</b>Retensi 7 hari</div><div><b>${ret(30)}</b>Retensi 30 hari</div></div><h2>14 hari</h2><div class="batang">${d.map(a => `<div>${a.length || ""}<i style="height:${a.filter(x => !x.ok).length/max*80}px;background:#dc2626"></i><i style="height:${a.filter(x => x.ok).length/max*80}px;background:var(--a)"></i></div>`).join("")}</div><p>Jatuh tempo 7 hari ke depan: ${tempo.join(", ")}</p>`;
+}
+const tampilLama = tampil; tampil = () => { tampilLama(); skorUI(); statistik(); daftarKata(); };
+tampil(); kartu();
+</script>
+<style>
+nav{overflow-x:auto;justify-content:flex-start}nav button{min-width:62px;flex:1 0 auto}
+.minggu{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+body .minggu button:not(.kecil),body .kal button:not(.kecil){margin:0;padding:6px 0;background:none;color:var(--ink);border:1px solid var(--line)}
+body .minggu button.pilih:not(.kecil),body .kal button.pilih:not(.kecil){border:2px solid var(--a)}
+body .kal button.to:not(.kecil){background:#9f1747;color:#fff}
+.cincin{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;font-weight:700;margin:auto}
+</style>
+<script>
+const sc = el(`<section id="History"></section>`); document.querySelector("nav").before(sc);
+const th = el("<button>History</button>"); th.onclick = () => buka("History"); document.querySelector("nav").lastElementChild.before(th);
+sc.append($("riwayat").closest(".blok"));
+
+[$("agenda"), $("listJadwal")].forEach(x => x.closest(".blok").classList.add("sembunyi"));
+let tabJ = "Belajar", hariP = awal(new Date()), kalBuka = false;
+const dua = n => String(n).padStart(2,"0"), tglTeks = d => `${dua(d.getDate())}/${dua(d.getMonth()+1)}/${d.getFullYear()}`;
+const lihat = el("<div></div>");
+const fm = el(`<form class="blok"><h2>Tambah</h2><label>Nama<input name="t" required></label><label>Subtes<select name="sub"><option value="">Tanpa subtes</option>${SUB.map(s => `<option>${s}</option>`).join("")}</select></label><label>Tanggal (hh/bb/tttt)<input name="tgl" required></label><label>Jam (boleh kosong, contoh 19:00)<input name="jam"></label><label>Durasi (menit)<input type="number" name="dur" value="30"></label><label>Pengulangan<select name="rep"><option value="">Sekali</option><option value="harian">Setiap hari</option><option value="mingguan">Setiap minggu</option></select></label><button>Simpan</button></form>`);
+const tabs = chips([["Jadwal belajar","Belajar"],["Target harian","Target"],["Jadwal tryout","Tryout"]], "Belajar", v => { tabJ = v; jadwalUI(); });
+$("Schedule").prepend(tabs, lihat, fm);
+fm.elements.tgl.value = tglTeks(hariP);
+fm.onsubmit = e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(fm)), w = keTanggal(f.tgl);
+  if (f.jam) { const [h,m] = f.jam.split(/\D/).map(Number); w.setHours(h, m || 0); }
+  if (isNaN(w)) return alert("Periksa tanggal dan jam.");
+  jadwal.push({t:f.t, sub:f.sub, dur:+f.dur, rep:f.rep, jam:f.jam, j:tabJ, w:w.getTime()});
+  simpan("jadwal", jadwal); fm.reset(); fm.elements.tgl.value = tglTeks(hariP); tampil();
+};
+const kartuJ = ([j,i], d) => `<div class="item" style="display:flex;gap:10px;align-items:center"><b style="width:48px">${aman(j.jam) || "—"}</b><div style="flex:1">${aman(j.t)}<div class="kecilteks">${aman(j.sub)} ${+j.dur || 0} menit</div><button class="kecil" data-buang="${i}">Hapus</button></div><button class="kecil" data-sel="${i}" style="font-size:24px">${selesai(j,d) ? "✅" : "⬜"}</button></div>`;
+function jadwalUI() {
+  const semua = jadwal.map((j,i) => [j,i]), hari = awal(new Date());
+  if (tabJ === "Tryout") {
+    const n = semua.filter(([j]) => j.j === "Tryout" && j.w >= hari).sort((a,b) => a[0].w - b[0].w);
+    const sisa = w => Math.round((awal(new Date(w)) - hari)/86400000);
+    lihat.innerHTML = `<div class="blok">${n[0] ? `<span class="angka">H-${sisa(n[0][0].w)}</span><h2>${aman(n[0][0].t)}</h2>` : "Belum ada tryout mendatang."}</div><div class="blok"><h2>Mendatang</h2>${n.map(([j,i]) => `<div class="item"><b>${aman(j.t)}</b><div class="kecilteks">${tglTeks(new Date(j.w))} ${aman(j.jam)}, H-${sisa(j.w)}</div><button class="kecil" data-buang="${i}">Hapus</button></div>`).join("")}<button data-pergi="Scores">Riwayat tryout (${skor.length})</button></div>`;
+    return;
+  }
+  const d = tabJ === "Target" ? hari : hariP;
+  const a = semua.filter(([j]) => j.j !== "Tryout" && (j.j === "Target") === (tabJ === "Target") && kena(j,d)).sort((x,y) => (x[0].jam || "").localeCompare(y[0].jam || ""));
+  const ok = a.filter(([j]) => selesai(j,d)).length, p = a.length ? Math.round(ok/a.length*100) : 0;
+  let atas = `<div class="blok"><div class="cincin" style="background:radial-gradient(var(--bg) 58%,transparent 60%),conic-gradient(var(--a) ${p}%,#8884 0)">${p}%</div><p style="text-align:center">${ok} dari ${a.length} selesai</p>`;
+  if (tabJ === "Belajar") {
+    const nx = a.find(([j]) => !selesai(j,d));
+    if (nx) atas += `<b>Sesi berikutnya: ${aman(nx[0].t)} ${aman(nx[0].jam)}</b><button data-mulai="${nx[1]}">▶ Mulai</button>`;
+    atas += "</div>";
+    const senin = new Date(hariP); senin.setDate(senin.getDate() - (senin.getDay()+6)%7);
+    const tombol = x => `<button data-hari="${x.getTime()}" class="${x.getTime() === hariP.getTime() ? "pilih" : ""} ${jadwal.some(j => j.j === "Tryout" && kena(j,x)) ? "to" : ""}">${x.getDate()}<br>${jadwal.some(j => j.j !== "Tryout" && kena(j,x)) ? "•" : "&nbsp;"}</button>`;
+    const y = hariP.getFullYear(), m = hariP.getMonth();
+    atas += `<div class="blok"><button data-kal="1">${kalBuka ? "Sembunyikan" : "Tampilkan"} kalender</button><div><button class="kecil" data-geserh="${kalBuka ? "b-1" : -7}">←</button> ${hariP.toLocaleDateString("id-ID",{month:"long",year:"numeric"})} <button class="kecil" data-geserh="${kalBuka ? "b1" : 7}">→</button></div>` +
+      (kalBuka ? `<div class="kal">${"<span></span>".repeat((new Date(y,m,1).getDay()+6)%7)}${[...Array(new Date(y,m+1,0).getDate())].map((_,i) => tombol(new Date(y,m,i+1))).join("")}</div>` : `<div class="minggu">${[...Array(7)].map((_,i) => { const x = new Date(senin); x.setDate(x.getDate()+i); return `<div><small>${["Sen","Sel","Rab","Kam","Jum","Sab","Min"][i]}</small>${tombol(x)}</div>`; }).join("")}</div>`) + "</div>";
+  } else atas += (a.length && p === 100 ? "<p>Semua target hari ini selesai. Mantap!</p>" : "") + "</div>";
+  lihat.innerHTML = atas + `<div class="blok"><h2>${d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"})}</h2>${a.map(x => kartuJ(x,d)).join("") || "Belum ada. Tambahkan di bawah."}</div>`;
+}
+lihat.onclick = e => {
+  const x = e.target.closest("button")?.dataset; if (!x) return;
+  if (x.hari) { hariP = new Date(+x.hari); fm.elements.tgl.value = tglTeks(hariP); }
+  if (x.kal) kalBuka = !kalBuka;
+  if (x.geserh) { x.geserh[0] === "b" ? hariP.setMonth(hariP.getMonth() + +x.geserh.slice(1), 1) : hariP.setDate(hariP.getDate() + +x.geserh); }
+  if (x.sel) { tandai(jadwal[x.sel], tabJ === "Target" ? new Date() : hariP); simpan("jadwal", jadwal); return tampil(); }
+  if (x.buang && confirm("Hapus jadwal ini (termasuk pengulangannya)?")) { jadwal.splice(+x.buang,1); simpan("jadwal", jadwal); return tampil(); }
+  if (x.mulai) { const j = jadwal[x.mulai]; if (j.sub) $("subtes").value = j.sub; if (j.dur) $("menit").value = j.dur; return buka("Timer"); }
+  if (x.pergi) return buka(x.pergi);
+  jadwalUI();
+};
+const tampilSebelumJadwal = tampil; tampil = () => { tampilSebelumJadwal(); jadwalUI(); };
+tampil();
+</script>
+<style>
+@media (orientation:landscape) and (min-width:600px){
+body{max-width:1000px;padding-bottom:80px}
+section.aktif{columns:2;column-gap:14px}
+#Insights.aktif{columns:auto}#Insights>div:first-child{columns:2;column-gap:14px}
+.blok,.tiga{break-inside:avoid}.chips{column-span:all}
+nav{max-width:640px;bottom:4px}nav button{padding:4px 0}nav button::before{font-size:15px}
+#jam{font-size:44px}
+}
+</style>
+<style>
+@media (min-width:700px){body{max-width:760px;font-size:17px}}
+@media (min-width:1000px){body{max-width:1100px}}
+</style>
+<style>
+body button:not(.kecil){border-radius:999px;border:1.5px solid rgba(255,255,255,.7);background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--a);box-shadow:inset 0 1px 2px #fff8,0 6px 16px rgba(40,50,90,.22);backdrop-filter:blur(12px)}
+body .chips button:not(.kecil),body .minggu button:not(.kecil),body .kal button:not(.kecil){background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.4));color:#243149;border:1.5px solid #fff;box-shadow:inset 0 1px 2px #fff,0 4px 12px rgba(40,50,90,.14)}
+body .minggu button:not(.kecil),body .kal button:not(.kecil){border-radius:12px}
+body .chips button.pilih:not(.kecil),body .minggu button.pilih:not(.kecil),body .kal button.pilih:not(.kecil){background:linear-gradient(180deg,#fff,#dbe4f5);color:var(--a);border:2px solid var(--a)}
+body .kal button.to:not(.kecil){background:#9f1747;color:#fff}
+body nav,body.gelap nav{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.35));backdrop-filter:blur(18px) saturate(1.6);border:1.5px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 3px #fff,0 8px 24px rgba(40,50,90,.25)}
+body.gelap nav{background:rgba(40,48,80,.6);border-color:#ffffff30;box-shadow:0 8px 24px #0008}
+body nav button:not(.kecil){background:none;border:1.5px solid transparent;box-shadow:none;backdrop-filter:none;color:var(--ink)}
+body nav button.aktif:not(.kecil){background:radial-gradient(circle at 35% 20%,#fff,rgba(255,255,255,.45));color:var(--a);border-color:#fff;box-shadow:inset 0 1px 3px #fff,0 4px 14px rgba(40,50,90,.25)}
+body.gelap nav button.aktif:not(.kecil){background:rgba(255,255,255,.18);color:#fff;border-color:#ffffff50;box-shadow:none}
+</style>
+<style>
+.gel{white-space:pre-wrap;padding:10px 14px;border-radius:18px;margin:8px 0;max-width:88%;background:#8883}
+.gel.aku{margin-left:auto;background:var(--a);color:#fff}
+#chat{max-height:55vh;overflow-y:auto}
+</style>
+<script>
+let tutors = ambil("tutors", ai.kunci ? [{...ai, nama:"Tutor SNBT"}] : []), pilihT = 0;
+const riwAI = ambil("obrolanAI", {});
+const fa = $("atur"), fk = $("kirim");
+fa.querySelector("h2").after(el(`<label>Nama tutor<input name="nama" required></label>`));
+fa.elements.model.setAttribute("list", "models");
+fa.elements.model.closest("label").after(el(`<div><datalist id="models"></datalist><button type="button" class="kecil" id="muat">Ambil daftar model</button></div>`));
+const barisT = el(`<div></div>`); $("chat").before(barisT);
+function gambarAI() {
+  const t = tutors[pilihT];
+  barisT.replaceChildren(chips(tutors.map((x,i) => [aman(x.nama), i]), pilihT, i => { pilihT = i; gambarAI(); }));
+  if (t) for (const k in t) if (fa.elements[k]) fa.elements[k].value = t[k];
+  $("chat").innerHTML = (t && riwAI[t.nama] || []).map(m => `<div class="gel ${m.role === "user" ? "aku" : ""}">${aman(m.content)}</div>`).join("") || "Buat tutor di bawah, lalu mulai bertanya.";
+  $("chat").scrollTop = 1e6;
+}
+$("chat").after(chips([["Jelaskan lebih mudah","Jelaskan lagi dengan lebih mudah."],["Beri latihan","Beri aku 3 soal latihan tentang topik ini, tanpa jawaban dulu."],["Cek jawabanku","Periksa jawabanku dan jelaskan kesalahannya: "]], null, v => { $("pesan").value = v; $("pesan").focus(); }));
+fk.after(el(`<button class="kecil" id="hapusChat">Hapus obrolan</button>`));
+$("hapusChat").onclick = () => { const t = tutors[pilihT]; if (t && confirm("Hapus obrolan ini?")) { delete riwAI[t.nama]; simpan("obrolanAI", riwAI); gambarAI(); } };
+fa.onsubmit = e => {
+  e.preventDefault();
+  const t = Object.fromEntries(new FormData(fa)), i = tutors.findIndex(x => x.nama === t.nama);
+  i < 0 ? pilihT = tutors.push(t) - 1 : tutors[pilihT = i] = t;
+  simpan("tutors", tutors); gambarAI(); alert("Tutor tersimpan");
+};
+$("muat").onclick = async () => {
+  try {
+    const r = await fetch(fa.elements.sumber.value + "/models", {headers: fa.elements.kunci.value ? {Authorization:"Bearer " + fa.elements.kunci.value} : {}});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+    const gratis = fa.elements.sumber.value.includes("openrouter");
+    const ids = j.data.map(m => m.id).filter(id => !gratis || id.endsWith(":free"));
+    $("models").innerHTML = ids.map(id => `<option value="${aman(id)}">`).join("");
+    alert(ids.length + " model dimuat. Ketuk kolom ID model untuk memilih.");
+  } catch (x) { alert("Gagal memuat: " + x.message); }
+};
+fk.onsubmit = async e => {
+  e.preventDefault();
+  const t = tutors[pilihT]; if (!t) return alert("Buat tutor dulu.");
+  const h = riwAI[t.nama] ||= [], isi = $("pesan").value, tombol = fk.querySelector("button");
+  h.push({role:"user", content:isi}); fk.reset(); gambarAI(); tombol.disabled = true; tombol.textContent = "Menunggu...";
+  try {
+    const r = await fetch(t.sumber + "/chat/completions", {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + t.kunci}, body:JSON.stringify({model:t.model, messages:[{role:"system", content:t.gaya}, ...h.slice(-10)]})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+    h.push({role:"assistant", content:j.choices[0].message.content});
+    h.splice(0, Math.max(0, h.length - 40)); simpan("obrolanAI", riwAI); gambarAI();
+  } catch (x) { h.pop(); gambarAI(); $("pesan").value = isi; alert("Gagal: " + x.message); }
+  tombol.disabled = false; tombol.textContent = "Kirim";
+};
+gambarAI();
+
+/* Sinkron kosakata dari Google Sheets (CSV) */
+kosa.prepend(el(`<div><h2>Sinkron Google Sheets</h2><label>Link CSV<input id="sheet" placeholder="https://docs.google.com/..."></label><button id="sinkron">Sinkronkan</button></div>`));
+$("sheet").value = localStorage.getItem("sheet") || "";
+async function sinkron(diam) {
+  const url = $("sheet").value.trim(); if (!url) return;
+  try {
+    const r = await fetch(url), teks = await r.text();
+    if (!r.ok || teks.trim().startsWith("<")) throw new Error("Link bukan CSV");
+    let baru = 0;
+    for (const baris of teks.split(/\r?\n/)) {
+      const [t, j] = (baris.match(/("(?:[^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/,"").replace(/^"|"$/g,"").replace(/""/g,'"').trim());
+      if (!t || !j) continue;
+      const ada = kartuku.find(k => k.t.toLowerCase() === t.toLowerCase());
+      if (ada) ada.j = j; else { kartuku.push({t, j}); baru++; }
+    }
+    localStorage.setItem("sheet", url); simpan("flash", kartuku); tampil(); kartu();
+    if (!diam) alert(baru + " kata baru ditambahkan.");
+  } catch (x) { if (!diam) alert("Gagal sinkron: " + x.message); }
+}
+$("sinkron").onclick = () => sinkron();
+sinkron(true);
+</script>
+  <style>
+@media (orientation:landscape){
+  section.aktif{columns:auto}
+  .chips{column-span:none}
+  nav{max-width:760px}
+}
+  </style>
+  <style>
+@media (orientation:landscape){
+  nav{max-width:860px}
+  nav button{min-width:0;flex:1 1 0}
+}
+  </style>
+</body>
+</html>
