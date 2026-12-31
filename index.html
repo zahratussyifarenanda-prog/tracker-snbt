@@ -3828,5 +3828,151 @@ window.addEventListener("load", () => {
   insights();
 });
 </script>
+  <style>
+body > input[type="file"] {
+  display: none !important;
+}
+  </style>
+  <style>
+#kirim textarea,
+#pesan {
+  display: block !important;
+  width: 100% !important;
+  min-height: 90px !important;
+  box-sizing: border-box !important;
+  padding: 12px !important;
+}
+  </style>
+  <script>
+window.addEventListener("load", () => {
+  const cari = teks => [...document.querySelectorAll("button")]
+    .find(b => b.textContent.includes(teks));
+  const tes = cari("Tes suara");
+  const ulang = cari("Mulai dari Awal");
+  if (tes && ulang) {
+    tes.classList.add("kecil");
+    ulang.after(tes);
+  }
+});
+  </script>
+  <script>
+(() => {
+  const chat = document.getElementById("chat");
+  if (!chat) return;
+
+  const pasang = () => {
+    chat.querySelectorAll(".gel").forEach((g, i) => {
+      if (g.classList.contains("aku") || g.querySelector(".salin")) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "salin kecil";
+      b.textContent = "Salin";
+      b.onclick = async () => {
+        const t = tutors[pilihT];
+        const pesan = t && riwAI[t.nama]?.[i];
+        if (!pesan) return;
+        try {
+          await navigator.clipboard.writeText(pesan.content);
+          b.textContent = "Tersalin ✓";
+        } catch {
+          alert("Gagal menyalin. Coba lewat web (https).");
+        }
+      };
+      g.append(b);
+    });
+  };
+
+  new MutationObserver(pasang).observe(chat, { childList: true, subtree: true });
+  pasang();
+})();
+  </script>
+  <style>
+.nama.rapi-target { text-align:left; }
+.rapi-target .kmp { font-weight:800; margin:8px 0 2px; }
+.rapi-target .prd { display:flex; gap:8px; font-weight:400; font-size:.9em; margin:4px 0; }
+    .rapi-target .kmp { padding:0 !important; margin:8px 0 2px !important; background:none !important; border:0 !important; box-shadow:none !important; }
+</style>
+<script>
+(() => {
+  const rapikan = () => {
+    const nama = [...document.querySelectorAll(".atas + .nama")][0];
+    if (!nama || nama.classList.contains("rapi-target")) return;
+    const prodi = nama.nextElementSibling;
+    const k = nama.textContent.split(" • ");
+    const p = prodi?.textContent.split(" • ") || [];
+    if (k.length < 2) return;
+
+    const baris = (kelas, teks) => {
+      const d = document.createElement("div");
+      d.className = kelas;
+      d.textContent = teks;
+      return d;
+    };
+    nama.textContent = "";
+    k.forEach((kampus, i) => {
+      if (kampus !== k[i - 1]) nama.append(baris("kmp", kampus));
+      nama.append(baris("prd", `${i + 1}. ${p[i] || ""}`));
+    });
+    nama.classList.add("rapi-target");
+    prodi.style.display = "none";
+  };
+
+  new MutationObserver(rapikan).observe(document.body, { childList: true, subtree: true });
+  rapikan();
+})();
+</script>
+  <script>
+(() => {
+  const JEDA = [1, 3, 7, 14], HARI = 86400000;
+  const baca = () => JSON.parse(localStorage.getItem("bankSalah") || "[]");
+  const simpan = d => {
+    try { localStorage.setItem("bankSalah", JSON.stringify(d)); return true; }
+    catch { alert("Penyimpanan penuh. Hapus beberapa soal."); return false; }
+  };
+  const buat = (tag, teks, gaya) => {
+    const x = document.createElement(tag);
+    if (teks) x.textContent = teks;
+    if (gaya) x.style.cssText = gaya;
+    return x;
+  };
+  const gayaT = "padding:10px 14px;margin:6px 6px 6px 0;border:0;border-radius:20px;background:#4a6183;color:#fff;width:auto";
+  const tombol = (teks, aksi) => {
+    const b = buat("button", teks, gayaT);
+    b.type = "button";
+    b.onclick = aksi;
+    return b;
+  };
+
+  const layar = buat("div", "", "display:none;position:fixed;inset:0;z-index:9999;overflow:auto;padding:16px;background:#fff;color:#111");
+  const file = buat("input", "", "display:block;margin:8px 0;color:#111");
+  file.type = "file";
+  file.accept = "image/*";
+  const isian = teks => {
+    const t = buat("textarea", "", "display:block;width:100%;min-height:70px;margin:8px 0;box-sizing:border-box;background:#fff;color:#111");
+    t.placeholder = teks;
+    return t;
+  };
+  const soal = isian("Soal (boleh kosong kalau pakai foto)");
+  const bahas = isian("Jawaban benar dan kenapa aku salah");
+  const judul = buat("h3"), daftar = buat("div");
+  let foto = "";
+
+  file.onchange = () => {
+    foto = "";
+    if (!file.files[0]) return;
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = buat("canvas");
+      c.width = img.width * s;
+      c.height = img.height * s;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      foto = c.toDataURL("image/jpeg", 0.65);
+    };
+    img.src = URL.createObjectURL(file.files[0]);
+  };
+
+  const tampil = () =>
+    
   </body>  
 </html>
