@@ -1152,6 +1152,7 @@ body .samping nav button::before{margin:0}
     robot: isi("M4 8h16v12H4zM11 3h2v5h-2z", "#6366f1") + garis("M8.5 13h.1M15.5 13h.1M9 17h6"),
     kalender: isi("M3 5h18v16H3z", "#f43f5e") + isi("M5 10h14v9H5z", "#fff") + garis("M8 3v4M16 3v4", "#881337"),
     riwayat: bulat("#64748b") + garis("M12 7v5H8"),
+        buku: isi("M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3z", "#14b8a6") + garis("M12 7v11"),
     gir: `<circle cx="12" cy="12" r="7" fill="none" stroke="#64748b" stroke-width="4"/><circle cx="12" cy="12" r="10" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="3.5 4.4"/>`,
     api: isi("M12 2c1 5 8 7 8 13a8 8 0 01-16 0c0-4 3-5 3-8 2 1 3 2 3 4 2-2 3-5 2-9z", "#f97316") + isi("M12 12c3 3 4 4 4 6a4 4 0 01-8 0c0-2 2-3 4-6z", "#facc15"),
     petir: isi("M14 2L4 14h6l-1 8 11-13h-7z", "#eab308"),
@@ -1166,7 +1167,7 @@ body .samping nav button::before{margin:0}
   };
   const svg = n => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${G[n]}</svg>`;
 
-  const menu = ["rumah", "jam", "grafik", "kartu", "robot", "kalender", "riwayat", "gir"];
+  const menu = ["rumah", "jam", "grafik", "kartu", "robot", "kalender", "riwayat", "buku", "gir"];
   const gayaMenu = document.createElement("style");
   gayaMenu.textContent = menu.map((n, i) => `nav button:nth-child(${i + 1})::before{background-image:url("data:image/svg+xml,${encodeURIComponent(svg(n))}")}`).join("");
   document.body.append(gayaMenu);
@@ -3626,7 +3627,7 @@ window.addEventListener("load", () => {
       const r = await fetch(t.sumber + "/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + t.kunci },
-        body: JSON.stringify({ model: t.model, messages: [{ role: "system", content: t.gaya }, ...h.slice(-10).map(m => lengkap.get(m) || m)] })
+        body: JSON.stringify({ model: files.some(f => f.type.startsWith("image/")) && t.sumber.includes("groq") ? "qwen/qwen3.8-27b" : t.model, messages: [{ role: "system", content: t.gaya }, ...h.slice(-10).map(m => lengkap.get(m) || m)] })
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error?.message || r.status);
@@ -3923,56 +3924,99 @@ window.addEventListener("load", () => {
 </script>
   <script>
 (() => {
-  const JEDA = [1, 3, 7, 14], HARI = 86400000;
-  const baca = () => JSON.parse(localStorage.getItem("bankSalah") || "[]");
-  const simpan = d => {
-    try { localStorage.setItem("bankSalah", JSON.stringify(d)); return true; }
-    catch { alert("Penyimpanan penuh. Hapus beberapa soal."); return false; }
-  };
-  const buat = (tag, teks, gaya) => {
-    const x = document.createElement(tag);
-    if (teks) x.textContent = teks;
-    if (gaya) x.style.cssText = gaya;
-    return x;
-  };
-  const gayaT = "padding:10px 14px;margin:6px 6px 6px 0;border:0;border-radius:20px;background:#4a6183;color:#fff;width:auto";
-  const tombol = (teks, aksi) => {
-    const b = buat("button", teks, gayaT);
-    b.type = "button";
-    b.onclick = aksi;
-    return b;
+  const DATA = {
+"PU":`Logika kausal: Hubungan sebab-akibat
+Penalaran deduktif: Ponens, Tollens, negasi; Ekuivalensi, silogisme, biimplikasi
+Logika proposisional: Pasti benar & mungkin benar; Tabel kebenaran
+Evaluasi argumen: Memperkuat & memperlemah; Kualitas simpulan; Perbandingan argumen
+Kuantor: Diagram Venn
+Evaluasi pemahaman: Soal inferensi & interpretasi teks; Logika formal & representasi visual
+Pola barisan: Angka dan huruf; Angka dalam bangun
+Dasar hitung: Eksponen; Aljabar
+Perbandingan: Senilai; Berbalik nilai
+Aritmetika sosial: Diskon; Pajak; Untung rugi; Jarak, kecepatan, waktu
+Olah data: Membaca data visual; Menyimpulkan dari data; Ukuran penyebaran; Ukuran pemusatan`,
+"PK":`Persamaan aljabar: Persamaan dan sistem persamaan; Persamaan kuadrat
+Fungsi: Linear; Sepotong; Kuadrat; Komposisi dan invers; Khusus
+Geometri 2D: Garis dan sudut; Luas dan keliling; Kesebangunan berbasis koordinat
+Trigonometri: Definisi; Sudut berelasi
+Statistika: Deskriptif
+Barisan dan deret: Aritmetika; Geometri`,
+"PPU & PBM":`Ejaan: Huruf kapital; Nama diri vs nama jenis; Huruf miring dan tebal; Tanda koma
+Morfologi: Afiksasi dan fungsinya; Makna imbuhan; Hukum KTSP; Reduplikasi; Kata majemuk
+Kata tugas: Konjungsi; Preposisi
+Semantik: Makna leksikal; Makna gramatikal; Sinonim dan antonim
+Sintaksis: Fungsi dan unsur kalimat; Inti kalimat dan polanya; Unsur wajib dan takwajib
+Struktur teks: Tema, topik, judul
+Paragraf: Gagasan pokok; Teks rumpang dan acak; Koherensi
+Analisis tekstual: Kalimat efektif; Keefektifan teks
+Linguistik terapan: Bahasa Panda`,
+"PM":`Geometri 2D: Sudut; Bangun datar; Keliling dan luas; Pythagoras; Trigonometri segitiga; Aturan sinus dan cosinus; Kesebangunan
+Geometri 3D: Bangun ruang; Volume dan luas; Jarak titik ke titik; Titik ke garis; Titik ke bidang
+Fungsi: Konsep fungsi; Pemodelan masalah geometris
+Statistika: Pemusatan data; Penyebaran data; Diagram batang dan garis; Diagram lingkaran
+Peluang: Filling slot; Permutasi; Permutasi siklis dan unsur sama; Kombinasi; Peluang dengan pencacahan
+Barisan dan deret: Aritmetika; Aritmetika bertingkat; Bunga tunggal; Geometri; Penerapan barisan`,
+"LBE":`Text structure: Theme; Topic; Title
+Main idea: Stated; Implied; Paraphrasing; Predicting; Summarizing; Organizing
+Conclusion: Stated; Implied
+Relation between texts: Comparison; Support; Cause and effect; Elaboration; Contrast
+Author: Tone; Purpose; Opinion
+Statements: True; False; Opinion; Factual
+Words and meaning: Equal; Inequal
+Reference: Advanced pronoun
+Detailed information: Why; Who; What; When; How`,
+"LIP":`Teks bacaan: Cara membaca; Teks saintek & soshum; 5W+1H; Scanning & skimming
+Kesesuaian teks: Pernyataan sesuai & tidak sesuai; Latihan soal
+Semantik: Makna kata, frasa, ungkapan
+Majas: Pengertian dan tujuan; Jenis-jenis majas
+Inferensi: Fakta vs opini`
   };
 
-  const layar = buat("div", "", "display:none;position:fixed;inset:0;z-index:9999;overflow:auto;padding:16px;background:#fff;color:#111");
-  const file = buat("input", "", "display:block;margin:8px 0;color:#111");
-  file.type = "file";
-  file.accept = "image/*";
-  const isian = teks => {
-    const t = buat("textarea", "", "display:block;width:100%;min-height:70px;margin:8px 0;box-sizing:border-box;background:#fff;color:#111");
-    t.placeholder = teks;
-    return t;
-  };
-  const soal = isian("Soal (boleh kosong kalau pakai foto)");
-  const bahas = isian("Jawaban benar dan kenapa aku salah");
-  const judul = buat("h3"), daftar = buat("div");
-  let foto = "";
+  const nav = document.querySelector("nav");
+  const buat = (tag, teks = "", kelas = "") =>
+    Object.assign(document.createElement(tag), { textContent: teks, className: kelas });
+  const beres = new Set(JSON.parse(localStorage.getItem("todoMateri") || "[]"));
+  const tab = buat("section");
+  tab.id = "Syllabus";
+  nav.before(tab);
 
-  file.onchange = () => {
-    foto = "";
-    if (!file.files[0]) return;
-    const img = new Image();
-    img.onload = () => {
-      const s = Math.min(1, 900 / Math.max(img.width, img.height));
-      const c = buat("canvas");
-      c.width = img.width * s;
-      c.height = img.height * s;
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      foto = c.toDataURL("image/jpeg", 0.65);
-    };
-    img.src = URL.createObjectURL(file.files[0]);
-  };
+  for (const [nama, isi] of Object.entries(DATA)) {
+    const kartu = buat("div", "", "blok"), d = buat("details"), judul = buat("summary");
+    judul.style.cssText = "font-weight:800;font-size:18px";
+    d.append(judul);
+    const kotak = [];
+    const hitung = () => judul.textContent = `${nama} (${kotak.filter(c => c.checked).length}/${kotak.length})`;
 
-  const tampil = () =>
-    
-  </body>  
+    for (const baris of isi.split("\n")) {
+      const [bab, daftar] = baris.split(": ");
+      d.append(buat("h3", bab));
+      for (const materi of daftar.split("; ")) {
+        const id = `${nama}|${bab}|${materi}`, label = buat("label"), c = buat("input");
+        c.type = "checkbox";
+        c.checked = beres.has(id);
+        c.style.cssText = "width:20px;height:20px;margin:0;flex:none";
+        label.style.cssText = "display:flex;gap:10px;align-items:center;padding:6px 0";
+        c.onchange = () => {
+          c.checked ? beres.add(id) : beres.delete(id);
+          localStorage.setItem("todoMateri", JSON.stringify([...beres]));
+          hitung();
+        };
+        kotak.push(c);
+        label.append(c, buat("span", materi));
+        d.append(label);
+      }
+    }
+    hitung();
+    kartu.append(d);
+    tab.append(kartu);
+  }
+
+  const tombol = buat("button", "Syllabus");
+  tombol.type = "button";
+  tombol.onclick = () => buka("Syllabus");
+  nav.lastElementChild.before(tombol);
+})();
+</script>
+</body>
 </html>
