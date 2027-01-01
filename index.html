@@ -4018,5 +4018,268 @@ Inferensi: Fakta vs opini`
   nav.lastElementChild.before(tombol);
 })();
 </script>
+  <script>
+{
+  const tombol = $("balik"), lembar = $("kartu"), balikAsli = tombol.onclick;
+  let berputar = false;
+
+    const putar = (dari, ke) => {
+    const a = lembar.animate(
+      [{transform: `perspective(900px) rotateY(${dari}deg)`},
+       {transform: `perspective(900px) rotateY(${ke}deg)`}],
+      {duration: 220, easing: dari ? "ease-out" : "ease-in", fill: "forwards"}
+    );
+    return Promise.race([a.finished, new Promise(s => setTimeout(s, 400))]);
+  };
+
+  tombol.onclick = async e => {
+    if (berputar) return;
+    berputar = true;
+    try {
+      await putar(0, 90);
+      balikAsli.call(tombol, e);
+      await putar(-90, 0);
+    } finally {
+      lembar.getAnimations().forEach(a => a.cancel());
+      berputar = false;
+    }
+  };
+}
+  </script>
+  <style>
+body #Flash #kartu#kartu .flash-inner,
+body #Flash #kartu#kartu .flash-depan,
+body #Flash #kartu#kartu .flash-belakang {
+  transform: none !important;
+  transition: none !important;
+  backface-visibility: visible !important;
+}
+body #Flash #kartu#kartu .flash-belakang { visibility: hidden !important; }
+body #Flash #kartu#kartu.flash-terbalik .flash-depan { visibility: hidden !important; }
+body #Flash #kartu#kartu.flash-terbalik .flash-belakang { visibility: visible !important; }
+  </style>
+  <script>
+(() => {
+  let sibuk = false;
+  window.addEventListener("click", async e => {
+    if (!e.target.closest("#kartu, #balik")) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    const lembar = document.getElementById("kartu");
+    if (sibuk || !lembar.querySelector(".flash-inner")) return;
+    sibuk = true;
+
+    const putar = (dari, ke) => {
+      lembar.animate(
+        [{transform: `perspective(900px) rotateY(${dari}deg)`},
+         {transform: `perspective(900px) rotateY(${ke}deg)`}],
+        {duration: 220, easing: dari ? "ease-out" : "ease-in", fill: "forwards"});
+      return new Promise(s => setTimeout(s, 220));
+    };
+
+    try {
+      const jawaban = !lembar.classList.contains("flash-terbalik");
+      await putar(0, 90);
+      terbalik = jawaban;
+      kartu();
+      const atur = (pilih, gaya, nilai) =>
+        lembar.querySelector(pilih)?.style.setProperty(gaya, nilai, "important");
+      atur(".flash-inner", "transform", "none");
+      atur(".flash-inner", "transition", "none");
+      atur(".flash-depan", "transform", "none");
+      atur(".flash-belakang", "transform", "none");
+      atur(".flash-depan", "visibility", jawaban ? "hidden" : "visible");
+      atur(".flash-belakang", "visibility", jawaban ? "visible" : "hidden");
+      await putar(-90, 0);
+    } finally {
+      lembar.getAnimations().forEach(a => a.cancel());
+      sibuk = false;
+    }
+  }, true);
+})();
+  </script>
+  <script>
+(() => {
+  const kotak = document.getElementById("kuis");
+  const mulai = document.getElementById("soalBaru");
+  if (!kotak || !mulai) return;
+
+  const jumlah = document.createElement("select");
+  jumlah.innerHTML = [5,10,20,30].map(n => `<option value="${n}">${n} soal</option>`).join("");
+  mulai.before(jumlah);
+  mulai.textContent = "Mulai kuis";
+
+  const buat = (tag, teks = "") =>
+    Object.assign(document.createElement(tag), { textContent: teks });
+  const acak = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  mulai.onclick = () => {
+    if (kartuku.length < 4) return alert("Buat minimal 4 kartu dulu.");
+    const soal = acak([...kartuku]).slice(0, +jumlah.value);
+    const dijawab = [];
+    let no = 0;
+
+    const tanya = () => {
+      const q = soal[no];
+      const salah = acak([...new Set(kartuku.map(k => k.j))].filter(j => j !== q.j)).slice(0, 3);
+      const judul = buat("p", `${no + 1}/${soal.length}. ${q.t}`);
+      judul.style.fontWeight = "800";
+      kotak.replaceChildren(judul, ...acak([q.j, ...salah]).map(pilihan => {
+        const b = buat("button", pilihan);
+        b.type = "button";
+        b.onclick = () => {
+          dijawab.push(pilihan);
+          ++no < soal.length ? tanya() : hasil();
+        };
+        return b;
+      }));
+    };
+
+    const hasil = () => {
+      const benar = soal.filter((q, i) => q.j === dijawab[i]).length;
+      const daftar = soal.map((q, i) => {
+        const d = buat("p", `${q.j === dijawab[i] ? "✅" : "❌"} ${i + 1}. ${q.t}\nJawabanmu: ${dijawab[i]}\nJawaban benar: ${q.j}`);
+        d.style.whiteSpace = "pre-wrap";
+        return d;
+      });
+      const minta = buat("button", "Minta pembahasan AI");
+      const isi = buat("div");
+      isi.style.whiteSpace = "pre-wrap";
+      minta.type = "button";
+      minta.onclick = async () => {
+        const t = tutors[pilihT];
+        if (!t?.kunci) return alert("Atur tutor dulu di tab AI Tutor.");
+        minta.disabled = true;
+        isi.textContent = "Menyusun pembahasan...";
+        const teks = soal.map((q, i) => `${i + 1}. ${q.t} = ${q.j} (jawabanku: ${dijawab[i]})`).join("\n");
+        try {
+          const r = await fetch(t.sumber + "/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + t.kunci },
+            body: JSON.stringify({ model: t.model, messages: [{ role: "user",
+              content: "Beri pembahasan singkat tiap soal kosakata ini dalam bahasa Indonesia, sertakan satu contoh kalimat. Tanpa tabel.\n" + teks }] })
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error?.message || r.status);
+          isi.textContent = j.choices[0].message.content.replace(/\*\*|^#+\s*/gm, "");
+        } catch (e) {
+          isi.textContent = "Gagal: " + e.message;
+        }
+        minta.disabled = false;
+      };
+      kotak.replaceChildren(buat("h3", `Benar ${benar}, salah ${soal.length - benar}`), ...daftar, minta, isi);
+    };
+
+    tanya();
+  };
+})();
+  </script>
+  <script>
+(() => {
+  const induk = document.getElementById("kuis")?.closest(".blok");
+  if (!induk) return;
+
+  const buat = (tag, teks = "") =>
+    Object.assign(document.createElement(tag), { textContent: teks });
+  const pilih = daftar => {
+    const s = buat("select");
+    s.append(...daftar.map(x => buat("option", x)));
+    return s;
+  };
+  const sub = pilih(["PU","PPU","PBM","PK","LIP","LBE","PM"]);
+  const jumlah = pilih(["5","10","15"]);
+  const mulai = buat("button", "Buat soal SNBT");
+  mulai.type = "button";
+  const area = buat("div");
+  area.style.whiteSpace = "pre-wrap";
+  induk.append(buat("h2", "Kuis soal SNBT"), sub, jumlah, mulai, area);
+
+  mulai.onclick = async () => {
+    const t = tutors[pilihT];
+    if (!t?.kunci) return alert("Atur tutor dulu di tab AI Tutor.");
+    mulai.disabled = true;
+        const contoh = prompt("Tempel contoh soal (boleh dikosongkan):") || "";
+        const bagian = [...document.querySelectorAll("#Syllabus details")].find(d =>
+      d.querySelector("summary").textContent.split(" (")[0].split(" & ").includes(sub.value));
+    const materi = [...(bagian?.querySelectorAll("label") || [])]
+      .sort(() => Math.random() - 0.5).slice(0, +jumlah.value)
+      .map(l => l.textContent).join("; ");
+        const KISI = {
+      PU: "Penalaran Umum: induktif, deduktif, silogisme, sebab-akibat, kekuatan argumen, pola bilangan, penalaran kuantitatif",
+      PPU: "Pengetahuan dan Pemahaman Umum: makna kata, sinonim, antonim, ide pokok dalam bacaan bahasa Indonesia",
+      PBM: "Pemahaman Bacaan dan Menulis: ejaan, tanda baca, kalimat efektif, konjungsi, kepaduan paragraf",
+      PK: "Pengetahuan Kuantitatif: bilangan, aljabar, fungsi, geometri, statistika, barisan",
+      LIP: "Literasi Ilmu Pengetahuan: analisis bacaan saintek atau soshum, jawaban disimpulkan dari bacaan",
+      LBE: "Literasi Bahasa Inggris: soal dan bacaan berbahasa Inggris tentang ide pokok, inferensi, kosakata",
+      PM: "Penalaran Matematika: masalah sehari-hari yang dimodelkan secara matematis"
+    };
+    area.textContent = "Menyusun soal...";
+    try {
+            const r = await fetch(t.sumber + "/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + t.kunci },
+        body: JSON.stringify({ model: t.sumber.includes("groq") ? "openai/gpt-oss-120b" : t.model, messages: [{ role: "user", content:
+          `Buat ${jumlah.value} soal pilihan ganda gaya UTBK-SNBT subtes ${KISI[sub.value]}. Jangan menguji materi di luar cakupan itu. Ambil topik soal dari daftar silabus ini: ${materi}. Kalau ada contoh, tiru tipe dan tingkat kesulitannya tanpa menyalin: ${contoh} Tiap soal berdiri sendiri, sertakan bacaan bila perlu. Tanpa LaTeX, markdown, atau JSON. Pakai format ini persis, pisahkan antarsoal dengan baris ===
+SOAL: teks soal
+A. opsi
+B. opsi
+C. opsi
+D. opsi
+E. opsi
+KUNCI: huruf
+BAHAS: pembahasan singkat` }] })
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error?.message || r.status);
+      const isi = j.choices[0].message.content
+        .replace(/<think>[\s\S]*?<\/think>/g, "").replace(/\*\*/g, "");
+      const soal = isi.split(/^\s*={3,}\s*$/m).map(blok => {
+        const m = blok.match(/SOAL\s*:([\s\S]*?)\n\s*A[.)]([\s\S]*?)\n\s*B[.)]([\s\S]*?)\n\s*C[.)]([\s\S]*?)\n\s*D[.)]([\s\S]*?)\n\s*E[.)]([\s\S]*?)\n\s*KUNCI\s*:\s*([A-E])[\s\S]*?BAHAS\s*:([\s\S]*)/i);
+        return m && {
+          soal: m[1].trim(),
+          opsi: m.slice(2, 7).map(x => x.trim()),
+          kunci: "ABCDE".indexOf(m[7].toUpperCase()),
+          bahas: m[8].trim()
+        };
+      }).filter(Boolean);
+      if (!soal.length) throw new Error("Format soal tidak terbaca, coba lagi.");
+      jalan(soal);
+    } catch (e) {
+      area.textContent = "Gagal: " + e.message;
+    }
+    mulai.disabled = false;
+  };
+
+  const jalan = soal => {
+    const dijawab = [];
+    const tanya = () => {
+      const no = dijawab.length, q = soal[no];
+      area.replaceChildren(buat("p", `${no + 1}/${soal.length}. ${q.soal}`),
+        ...q.opsi.map((o, i) => {
+          const b = buat("button", `${"ABCDE"[i]}. ${o}`);
+          b.type = "button";
+          b.onclick = () => {
+            dijawab.push(i);
+            dijawab.length < soal.length ? tanya() : hasil();
+          };
+          return b;
+        }));
+    };
+    const hasil = () => {
+      const benar = soal.filter((q, i) => q.kunci === dijawab[i]).length;
+      area.replaceChildren(buat("h3", `Benar ${benar}, salah ${soal.length - benar}`),
+        ...soal.map((q, i) => buat("p",
+          `${q.kunci === dijawab[i] ? "✅" : "❌"} ${i + 1}. ${q.soal}\nJawabanmu: ${q.opsi[dijawab[i]]}\nJawaban benar: ${q.opsi[q.kunci]}\nPembahasan: ${q.bahas}`)));
+    };
+    tanya();
+  };
+})();
+  </script>
 </body>
 </html>
